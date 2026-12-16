@@ -251,19 +251,44 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(result["output_sha256"], hashlib.sha256(self.target.read_bytes()).hexdigest())
         json.dumps(result)
 
-    def test_headerless_sharecfgdata_bytes_go_to_bcdec(self):
+    def test_headerless_sharecfgdata_splits_in_order_and_compiles_once(self):
         raw = bytes.fromhex("b002030300000105084eff000051ff01")
         self.source.write_bytes(raw)
+        calls = []
         def run(command, **kwargs):
+            calls.append(command)
             if command[0] == "bcdec51":
-                self.assertEqual(Path(command[1]).read_bytes(), raw)
-                (Path(command[2]) / "input.lj").write_bytes(DUMP)
+                self.assertEqual(command[1], "--split")
+                self.assertEqual(Path(command[2]).read_bytes(), raw)
+                for i in range(2):
+                    (Path(command[3]) / f"{i:06d}.lj").write_bytes(DUMP)
             else:
                 self.assertEqual(command[:2], ["luajit", "-b"])
+                source = Path(command[2]).read_text()
+                self.assertLess(source.index("return 41"), source.index("return 42"))
+                self.assertEqual(source.count("(function()"), 3)
                 Path(command[3]).write_bytes(DUMP)
-        result = self.process(run=run)
+        with patch.object(ex, "_run", side_effect=run), patch.object(ex, "_decompile", side_effect=["return 41\n", "return 42\n"]):
+            result = ex.process_script(self.source, self.target, "bcdec51")
         self.assertTrue(result["ok"], result)
+        self.assertEqual(result["segments"], 2)
         self.assertEqual(result["raw_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(len(calls), 2)
+
+    def test_missing_split_segment_preserves_previous_output(self):
+        self.source.write_bytes(b"raw stream")
+        def run(command, **kwargs):
+            (Path(command[3]) / "000001.lj").write_bytes(DUMP)
+        self.assert_preserved(self.process(run=run), "bcdec")
+
+    def test_later_split_failure_preserves_previous_output(self):
+        self.source.write_bytes(b"raw stream")
+        def run(command, **kwargs):
+            for i in range(2):
+                (Path(command[3]) / f"{i:06d}.lj").write_bytes(DUMP)
+        with patch.object(ex, "_run", side_effect=run), patch.object(ex, "_decompile", side_effect=["return 41\n", ValueError("bad second root")]):
+            result = ex.process_script(self.source, self.target, "bcdec51")
+        self.assert_preserved(result, "ljd")
 
     def test_raw_sha_skip_validates_previous_output(self):
         result = self.process()

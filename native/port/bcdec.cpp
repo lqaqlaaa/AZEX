@@ -2,6 +2,8 @@
 #include "bc_framing.hpp"
 #include "decoder_version.h"
 #include <memory>
+#include <iomanip>
+#include <sstream>
 #include <set>
 extern "C" {
 #include "lua.h"
@@ -43,9 +45,7 @@ int writer(lua_State *, const void *p, size_t size, void *context) {
         return 0;
     } catch (...) { return 1; }
 }
-void decode(const fs::path &input, const fs::path &output) {
-    auto data = read_file(input);
-    normalize_az51(data);
+Bytes decode_chunk(Bytes &data) {
     auto state = new_state();
     load(state.get(), data, "b");
     auto fn = funcV(state->top - 1);
@@ -54,14 +54,58 @@ void decode(const fs::path &input, const fs::path &output) {
     const int status = lj_bcwrite(state.get(), funcproto(fn), writer, &decoded, 1);
     require(status == 0, "LuaJIT bytecode writer failed (status " + std::to_string(status) + ")");
     verify(decoded);
+    return decoded;
+}
+void decode(const fs::path &input, const fs::path &output) {
+    auto data = read_file(input);
+    normalize_az51(data);
+    auto decoded = decode_chunk(data);
     write_file(input, output, decoded);
     std::cout << output.string() << '\n';
+}
+void split(const fs::path &input, const fs::path &output) {
+    auto data = read_file(input);
+    const bool raw = data.size() < 4 || std::memcmp(data.data(), "\x1bLJ\x02", 4) != 0;
+    if (raw) {
+        require(data.size() <= max_file_size - 6, "raw AZ 5.1 input exceeds the size limit");
+        data.insert(data.begin(), {0x1b, 0x4c, 0x4a, 2, 2});
+    }
+    // Validate the entire stream before publishing any part, then retain exactly
+    // the children consumed by each root. Raw sharecfgdata may end at EOF.
+    const auto framing = inspect_az51(data, raw);
+    require(!fs::exists(output) || (fs::is_directory(output) && fs::is_empty(output)),
+            "split output must be a new or empty directory: " + output.string());
+    fs::create_directories(output);
+    std::vector<fs::path> published;
+    try {
+        for (std::size_t index = 0; index < framing.roots.size(); ++index) {
+            const auto &root = framing.roots[index];
+            require(framing.header_size + root.end - root.begin + 1 <= max_file_size,
+                    "split AZ 5.1 chunk exceeds the size limit");
+            Bytes chunk(data.begin(), data.begin() + framing.header_size);
+            chunk.insert(chunk.end(), data.begin() + root.begin, data.begin() + root.end);
+            chunk.push_back(0);
+            auto decoded = decode_chunk(chunk);
+            std::ostringstream name;
+            name << std::setfill('0') << std::setw(6) << index << ".lj";
+            published.push_back(output / name.str());
+            write_file(input, published.back(), decoded);
+        }
+    } catch (...) {
+        // The directory started empty: remove only the segments from this call.
+        // Python callers must never mistake an incomplete stream for success.
+        std::error_code ignored;
+        for (const auto &path : published) fs::remove(path, ignored);
+        throw;
+    }
+    std::cout << framing.roots.size() << " independent roots decoded to " << output.string() << '\n';
 }
 void usage() {
     std::cerr << "Usage: bcdec INPUT_FILE OUTPUT_FILE_OR_EXISTING_DIR\n"
                  "       bcdec INPUT_DIR OUTPUT_DIR\n"
                  "       bcdec INPUT_FILE_OR_DIR\n"
                  "       bcdec -o OUTPUT_FILE INPUT_FILE\n"
+                 "       bcdec --split INPUT_FILE OUTPUT_DIR\n"
                  "       bcdec --verify STANDARD_LJ_FILE\n"
                  "       bcdec --version\n";
 }
@@ -77,6 +121,10 @@ int main(int argc, char **argv) {
             auto data = azex::read_file(argv[2]);
             verify(data);
             std::cout << "valid standard LuaJIT 2.1 bytecode: " << argv[2] << '\n';
+            return 0;
+        }
+        if (argc == 4 && std::string(argv[1]) == "--split") {
+            split(argv[2], argv[3]);
             return 0;
         }
         if (argc == 4 && std::string(argv[1]) == "-o") {

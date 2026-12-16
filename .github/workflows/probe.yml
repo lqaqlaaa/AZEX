@@ -6,7 +6,7 @@ on:
         description: Game region
         type: choice
         default: CN
-        options: [CN, EN, JP, KR, TW]
+        options: [CN]
 permissions:
   contents: read
 jobs:

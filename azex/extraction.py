@@ -17,7 +17,7 @@ import tempfile
 from typing import Any, Mapping, TypedDict
 
 LJD_COMMIT = "5c6537d215638611fe66c94ec0d3f8091570b7b3"
-PIPELINE_VERSION = "azex-processor-v1:" + LJD_COMMIT
+PIPELINE_VERSION = "azex-processor-v2:" + LJD_COMMIT
 COMMAND_TIMEOUT = 120.0
 UNITYFS_MAGIC = b"UnityFS\x00"
 LUAJIT_MAGIC = b"\x1bLJ"
@@ -286,6 +286,44 @@ def install_ljd_string_patch() -> None:
     writer.Visitor.visit_constant = visit_constant
 
 
+def install_ljd_statement_patch() -> None:
+    """End AST statements explicitly for LuaJIT parsers that reject newline calls."""
+    from ljd.lua import writer
+    original = writer.Visitor._end_statement
+    if getattr(original, "_azex_separators", False):
+        return
+
+    def end_statement(self: Any, statement: Any) -> None:
+        if statement in (writer.STATEMENT_ASSIGNMENT, writer.STATEMENT_FUNCTION_CALL):
+            self._write(";")
+        original(self, statement)
+
+    end_statement._azex_separators = True
+    end_statement.__wrapped__ = original
+    writer.Visitor._end_statement = end_statement
+
+
+def _write_split_lua(parts: list[Path], candidate: Path, timeout: float) -> None:
+    """Preserve independent chunk calls and isolate locals/constants per root.
+
+    The extra group every 256 roots also bounds the number of child prototypes
+    in the outer chunk (current CN has more than 53,000 roots in one resource).
+    """
+    with candidate.open("wb") as stream:
+        stream.write(b"-- Generated from independent sharecfgdata bytecode roots.\n")
+        for index, path in enumerate(parts):
+            decoded = _read_output(path, "bcdec51 segment", LUAJIT_MAGIC)
+            _check_luajit(decoded, "bcdec51 segment")
+            lua = _decompile_with_deadline(decoded, timeout)
+            if index % 256 == 0:
+                stream.write(b"(function()\n")
+            stream.write(b"(function()\n")
+            stream.write(lua.encode("utf-8"))
+            stream.write(b"\nend)();\n")
+            if index % 256 == 255 or index == len(parts) - 1:
+                stream.write(b"end)();\n")
+
+
 def _select_ljd_version(dump_version: int) -> None:
     import ljd
     from ljd import tools
@@ -310,6 +348,7 @@ def _select_ljd_version(dump_version: int) -> None:
 def _decompile(data: bytes) -> str:
     from ljd import tools
     install_ljd_string_patch()
+    install_ljd_statement_patch()
     _select_ljd_version(data[3])
     result = tools.process_bytes(data)
     if not isinstance(result, str) or not result.strip():
@@ -400,15 +439,25 @@ def process_script(
             decoded_dir = work / "decoded"
             decoded_dir.mkdir()
             result["stage"] = "bcdec"
-            _run([_executable(bcdec_path), str(staged_input), str(decoded_dir)], cwd=work, timeout=timeout)
-            # The 5.1 original and POSIX port both emit stem + '.lj' into a dir.
-            decoded_path = decoded_dir / "input.lj"
-            decoded = _read_output(decoded_path, "bcdec51", LUAJIT_MAGIC)
-            _check_luajit(decoded, "bcdec51 output")
-            result["stage"] = "ljd"
-            lua = _decompile_with_deadline(decoded, timeout)
             candidate = work / "candidate.lua"
-            candidate.write_bytes(lua.encode("utf-8"))
+            if not raw.startswith(LUAJIT_MAGIC):
+                _run([_executable(bcdec_path), "--split", str(staged_input), str(decoded_dir)],
+                     cwd=work, timeout=timeout)
+                parts = sorted(decoded_dir.iterdir())
+                if not parts or any(path.name != f"{index:06d}.lj" or path.is_symlink()
+                                    or not path.is_file() for index, path in enumerate(parts)):
+                    raise CommandError("bcdec51 did not create a complete ordered segment set")
+                result["segments"] = len(parts)
+                result["stage"] = "ljd"
+                _write_split_lua(parts, candidate, timeout)
+            else:
+                _run([_executable(bcdec_path), str(staged_input), str(decoded_dir)], cwd=work, timeout=timeout)
+                decoded_path = decoded_dir / "input.lj"
+                decoded = _read_output(decoded_path, "bcdec51", LUAJIT_MAGIC)
+                _check_luajit(decoded, "bcdec51 output")
+                result["stage"] = "ljd"
+                lua = _decompile_with_deadline(decoded, timeout)
+                candidate.write_bytes(lua.encode("utf-8"))
             result["stage"] = "compile"
             checked = work / "checked.lj"
             _run([_executable(luajit_path), "-b", str(candidate), str(checked)], cwd=work, timeout=timeout)

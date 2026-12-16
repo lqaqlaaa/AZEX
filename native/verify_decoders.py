@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test decoder exits, a genuine AZ 5.1 known vector, and optional real samples."""
+"""Check decoder exits, AZ 5.1 vectors, independent roots, and optional real samples."""
 from __future__ import annotations
 import argparse
 import json
@@ -22,9 +22,9 @@ def uleb(value):
     out.append(value)
     return bytes(out)
 
-def vector():
-    # return 42: KSHORT r0,42; RET1 r0,2. The second instruction exercises index XOR.
-    instructions = [bytes([41, 0, 42, 0]), bytes([76, 0, 2, 0])]
+def vector(value=42):
+    # KSHORT r0,value; RET1 r0,2. The second instruction exercises index XOR.
+    instructions = [bytes([41, 0, value & 255, value >> 8]), bytes([76, 0, 2, 0])]
     plain = bytes([0, 0, 1, 0, 0, 0, 2]) + b''.join(instructions)
     encrypted = bytearray([1, 1, 0, 0, 0, 0, 2])
     for index, instruction in enumerate(instructions):
@@ -33,6 +33,18 @@ def vector():
     raw = uleb(len(encrypted)) + encrypted + b'\0'
     expected = b'\x1bLJ\x02\x02' + uleb(len(plain)) + plain + b'\0'
     return raw, expected
+
+def parent_vector(children=1):
+    # FNEW r0,child0; RET1 r0,2. GC child constants consume earlier subtrees.
+    instructions = [bytes([51, 0, 0, 0]), bytes([76, 0, 2, 0])]
+    plain = bytes([1, 0, 1, 0, children, 0, 2]) + b''.join(instructions) + b'\0' * children
+    encrypted = bytearray([1, 0, 1, 0, 0, children, 2])
+    for index, instruction in enumerate(instructions):
+        op, a, c, b = instruction
+        encrypted.extend([OP_MAP.index(op), a ^ 255, c, b ^ index])
+    encrypted.extend(b'\0' * children)
+    return uleb(len(encrypted)) + encrypted, uleb(len(plain)) + plain
+
 
 def unity_vector():
     body = b'\0' * 64
@@ -46,6 +58,8 @@ def main():
     parser.add_argument('--runner', default='', help='optional emulator command, e.g. qemu-i386 -L /sysroot')
     parser.add_argument('--sample-bc', type=Path, action='append', default=[])
     parser.add_argument('--sample-uab', type=Path, action='append', default=[])
+    parser.add_argument('--sample-split-bc', type=Path, action='append', default=[],
+                        help='raw/framed AZ 5.1 forest; verify every independent output root')
     args = parser.parse_args()
     prefix = shlex.split(args.runner)
     tools = {name: args.bin_dir.resolve() / name for name in ('bcdec', 'uabdec')}
@@ -77,6 +91,66 @@ def main():
             run('bcdec', [input_file, output])
             assert output.read_bytes() == expected, f'wrong decoded 5.1 known vector: {label}'
             run('bcdec', ['--verify', output])
+        # Distinct constants reveal ordering mistakes as well as dropped roots.
+        variants = [vector(value) for value in (42, 43, 44)]
+        records = b''.join(source[:-1] for source, _ in variants)
+        expected_parts = [expected for _, expected in variants]
+        for label, source in [('forest-raw', records), ('forest-footer', records + b'\0'),
+                              ('forest-framed', b'\x1bLJ\x02\x02' + records + b'\0')]:
+            input_file, output_dir = work / label, work / (label + '-parts')
+            input_file.write_bytes(source)
+            run('bcdec', ['--split', input_file, output_dir])
+            parts = sorted(output_dir.glob('*.lj'))
+            assert [p.name for p in parts] == [f'{i:06d}.lj' for i in range(3)]
+            assert [p.read_bytes() for p in parts] == expected_parts, f'wrong forest outputs: {label}'
+            for part in parts:
+                run('bcdec', ['--verify', part])
+            rejected = work / (label + '-single.lj')
+            run('bcdec', [input_file, rejected], 1)
+            assert not rejected.exists(), 'ordinary decode must not discard independent roots'
+            before = [p.read_bytes() for p in parts]
+            run('bcdec', ['--split', input_file, output_dir], 1)
+            assert [p.read_bytes() for p in parts] == before, 'split overwrote a nonempty directory'
+        # A singleton still uses the numbered split contract; accept an empty dir.
+        input_file = work / 'split-single'
+        input_file.write_bytes(raw[:-1])
+        output_dir = work / 'split-single-parts'
+        output_dir.mkdir()
+        run('bcdec', ['--split', input_file, output_dir])
+        assert [p.name for p in output_dir.iterdir()] == ['000000.lj']
+        assert (output_dir / '000000.lj').read_bytes() == expected
+        # Nested children + siblings must remain with their eventual root.
+        parent, standard_parent = parent_vector()
+        sibling_parent, standard_sibling_parent = parent_vector(2)
+        header = b'\x1bLJ\x02\x02'
+        child, standard_child = variants[0][0][:-1], variants[0][1][len(header):-1]
+        other, standard_other = variants[1][0][:-1], variants[1][1][len(header):-1]
+        tree = child + parent + other + sibling_parent
+        standard_tree = header + standard_child + standard_parent + standard_other + standard_sibling_parent + b'\0'
+        for label, source, expected_parts in [
+            ('tree', tree, [standard_tree]),
+            ('tree-forest', variants[2][0][:-1] + tree + other,
+             [variants[2][1], standard_tree, variants[1][1]]),
+        ]:
+            input_file, output_dir = work / label, work / (label + '-parts')
+            input_file.write_bytes(source)
+            run('bcdec', ['--split', input_file, output_dir])
+            parts = sorted(output_dir.glob('*.lj'))
+            assert [p.read_bytes() for p in parts] == expected_parts, f'wrong child grouping: {label}'
+            for part in parts:
+                run('bcdec', ['--verify', part])
+        input_file = work / 'tree-single'
+        input_file.write_bytes(tree)
+        output_file = work / 'tree-single.lj'
+        run('bcdec', [input_file, output_file])
+        assert output_file.read_bytes() == standard_tree
+        # Validate all framing before output, including corruption in a later root.
+        for index, source in enumerate((records[:-1], records + b'\0x', parent,
+                                        header + records, b'', b'\x80' * 6)):
+            input_file, output_dir = work / f'bad-forest-{index}', work / f'bad-forest-{index}-parts'
+            input_file.write_bytes(source)
+            run('bcdec', ['--split', input_file, output_dir], 1)
+            assert not output_dir.exists() or not list(output_dir.iterdir()), 'split left partial output'
         directory = work / 'decoded-dir'
         directory.mkdir()
         input_file = work / 'directory-contract.bytes'
@@ -95,7 +169,16 @@ def main():
                 run(name, [sample.resolve(), output])
                 run(name, ['--verify', output])
                 print(f'PASS real {name} sample: {sample} -> {output.stat().st_size} bytes')
-    print('PASS decoder smoke checks (AZ 5.1 known vector, raw/framed inputs, output readers, error exits)')
+        for index, sample in enumerate(args.sample_split_bc):
+            output_dir = work / f'bcdec-split-sample-{index}'
+            run('bcdec', ['--split', sample.resolve(), output_dir])
+            parts = sorted(output_dir.glob('*.lj'))
+            assert parts, f'no roots produced for {sample}'
+            assert [p.name for p in parts] == [f'{i:06d}.lj' for i in range(len(parts))]
+            for part in parts:
+                run('bcdec', ['--verify', part])
+            print(f'PASS real bcdec forest: {sample} -> {len(parts)} verified roots')
+    print('PASS decoder smoke checks (known vectors, raw/framed roots, children, output readers, error exits)')
     return 0
 if __name__ == '__main__':
     raise SystemExit(main())
