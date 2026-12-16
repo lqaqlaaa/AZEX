@@ -68,8 +68,8 @@ def versions(server):
                 if result is None:
                     raise ValueError("Could not decode the version response")
                 found = list(result.pb.version)
-                if not any(v.startswith("$AZL$") for v in found):
-                    raise ValueError("Response does not contain an AZL resource version")
+                if not any(v.lower().startswith(("$azhash$", "$azl$")) for v in found):
+                    raise ValueError(f"Response does not contain an azhash resource version: {found!r}")
                 return found
         except Exception as error:
             last_error = error
@@ -100,7 +100,7 @@ def parse_manifest(text):
 
 def snapshot(server):
     all_versions = versions(server)
-    raw_version = next(v for v in all_versions if v.startswith("$AZL$"))
+    raw_version = next(v for v in all_versions if v.lower().startswith(("$azhash$", "$azl$")))
     resource_version = ".".join(raw_version.split("$")[2:-1])
     base = server_config(server)["cdnurl"].rstrip("/") + "/android/"
     data = fetch(base + "hash/" + urllib.parse.quote(raw_version, safe="$"))
