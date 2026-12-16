@@ -11,6 +11,7 @@ import math
 import os
 from pathlib import Path, PurePosixPath
 import re
+import signal
 import subprocess
 import tempfile
 from typing import Any, Mapping, TypedDict
@@ -316,6 +317,23 @@ def _decompile(data: bytes) -> str:
     return result
 
 
+def _decompile_with_deadline(data: bytes, timeout: float) -> str:
+    """Bound Python LJD work in the Linux process worker as well as native tools."""
+    if not hasattr(signal, "setitimer"):
+        return _decompile(data)
+    def expired(signum, frame):
+        raise TimeoutError(f"LJD exceeded {timeout:g} seconds")
+    old_handler = signal.signal(signal.SIGALRM, expired)
+    old_timer = signal.setitimer(signal.ITIMER_REAL, timeout)
+    try:
+        return _decompile(data)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old_handler)
+        if old_timer[0]:
+            signal.setitimer(signal.ITIMER_REAL, *old_timer)
+
+
 def can_skip(raw_sha256: str, output_path: str | os.PathLike[str], previous: Mapping[str, Any] | None) -> bool:
     """Skip only a previously successful result whose raw AND output hashes match.
 
@@ -388,7 +406,7 @@ def process_script(
             decoded = _read_output(decoded_path, "bcdec51", LUAJIT_MAGIC)
             _check_luajit(decoded, "bcdec51 output")
             result["stage"] = "ljd"
-            lua = _decompile(decoded)
+            lua = _decompile_with_deadline(decoded, timeout)
             candidate = work / "candidate.lua"
             candidate.write_bytes(lua.encode("utf-8"))
             result["stage"] = "compile"

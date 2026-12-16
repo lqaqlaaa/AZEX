@@ -17,7 +17,7 @@ def tool_fingerprint():
     for folder in [root / "azex", root / "native"]:
         if folder.is_dir():
             for path in sorted(folder.rglob("*")):
-                if path.is_file() and path.suffix in {".py", ".sh", ".cpp", ".hpp", ".h", ".json"}:
+                if path.is_file() and path.suffix in {".py", ".sh", ".cpp", ".hpp", ".h", ".json", ".patch"}:
                     parts.extend([path.relative_to(root).as_posix().encode(), path.read_bytes()])
     parts.append((root / "requirements.txt").read_bytes())
     return sha256(b"\0".join(parts))
@@ -94,6 +94,7 @@ def run(args):
                     total_records = len(records)
                     if args.limit:
                         records = records[:args.limit]
+                    processed_records = len(records)
                     pending = {}
                     names_in_bundle = set()
                     for name, raw in records:
@@ -117,6 +118,8 @@ def run(args):
                         source_path.write_bytes(raw)
                         future = pool.submit(_process, str(source_path), str(target_path), args.bcdec, args.luajit)
                         pending[future] = (name, input_hash, target_path)
+                    records.clear()
+                    raw = None
                     for future in concurrent.futures.as_completed(pending):
                         name, input_hash, target_path = pending[future]
                         try:
@@ -127,21 +130,21 @@ def run(args):
                             if not data:
                                 raise ValueError("Decompiler produced an empty output")
                             incoming[name] = {"input_sha256": input_hash, "output_sha256": sha256(data),
-                                              "tool_sha256": tool_hash, "data": data}
+                                              "tool_sha256": tool_hash, "data_path": str(target_path)}
                             report["success"] += 1
                         except Exception as error:
                             failures.append({"asset": asset.path, "file": name, "error": str(error)[:4000]})
                         count = report["success"] + len(failures)
                         if count and count % 100 == 0:
                             print(f"[{args.server}] processed {count}, cached {report['cached']}, errors {len(failures)}", flush=True)
-                    complete_bundle = not failures and len(records) == total_records
+                    complete_bundle = not failures and processed_records == total_records
                     files, written, deleted = apply_bundle(output_server, previous, incoming, complete_bundle)
                     report["written"] += written
                     report["deleted"] += deleted
                     state["assets"][asset.path] = {"md5": asset.md5, "size": asset.size, "tool_sha256": tool_hash,
                                                   "complete": complete_bundle, "files": files, "failures": failures}
                     report["bundles"].append({"asset": asset.path, "scripts": total_records,
-                                               "processed": len(records), "complete": complete_bundle})
+                                               "processed": processed_records, "complete": complete_bundle})
                     full_success = full_success and complete_bundle
                 except Exception as error:
                     failures.append({"asset": asset.path, "error": str(error)[:4000]})

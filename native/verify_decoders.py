@@ -77,6 +77,12 @@ def main():
             run('bcdec', [input_file, output])
             assert output.read_bytes() == expected, f'wrong decoded 5.1 known vector: {label}'
             run('bcdec', ['--verify', output])
+        directory = work / 'decoded-dir'
+        directory.mkdir()
+        input_file = work / 'directory-contract.bytes'
+        input_file.write_bytes(raw)
+        run('bcdec', [input_file, directory])
+        assert (directory / 'directory-contract.lj').read_bytes() == expected
         standard = work / 'valid.bundle'
         standard.write_bytes(unity_vector())
         output = work / 'copy.bundle'

@@ -58,7 +58,7 @@ void decode(const fs::path &input, const fs::path &output) {
     std::cout << output.string() << '\n';
 }
 void usage() {
-    std::cerr << "Usage: bcdec INPUT_FILE OUTPUT_FILE\n"
+    std::cerr << "Usage: bcdec INPUT_FILE OUTPUT_FILE_OR_EXISTING_DIR\n"
                  "       bcdec INPUT_DIR OUTPUT_DIR\n"
                  "       bcdec INPUT_FILE_OR_DIR\n"
                  "       bcdec -o OUTPUT_FILE INPUT_FILE\n"
@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
         if (argv[1][0] == '-') { usage(); return 2; }
         const fs::path input(argv[1]);
         const bool directory = fs::is_directory(input);
-        if (!directory && argc == 3) {
+        if (!directory && argc == 3 && !fs::is_directory(fs::path(argv[2]))) {
             decode(input, fs::path(argv[2]));
             return 0;
         }

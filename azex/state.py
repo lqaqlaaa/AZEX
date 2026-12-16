@@ -61,10 +61,10 @@ def apply_bundle(output, previous, incoming, complete):
     written, deleted = 0, 0
     for name, record in incoming.items():
         relative = safe_relative(name)
-        metadata = {key: value for key, value in record.items() if key != "data"}
+        metadata = {key: value for key, value in record.items() if key not in {"data", "data_path"}}
         target = output.joinpath(*relative.parts)
-        if "data" in record:
-            data = record["data"]
+        if "data" in record or "data_path" in record:
+            data = record["data"] if "data" in record else Path(record["data_path"]).read_bytes()
             if sha256(data) != metadata.get("output_sha256"):
                 raise ValueError(f"Verified output changed in memory: {name}")
             if not target.exists() or sha256(target.read_bytes()) != metadata["output_sha256"]:
