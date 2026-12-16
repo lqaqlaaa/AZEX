@@ -1,0 +1,3 @@
+azlassets @ https://github.com/nobbyfix/AzurLane-AssetDownloader/archive/b6334e0130f78db0d6b4ce4755a13a15e9392245.tar.gz
+UnityPy==1.25.4
+ljd @ https://github.com/AzurLaneTools/ljd/archive/5c6537d215638611fe66c94ec0d3f8091570b7b3.tar.gz

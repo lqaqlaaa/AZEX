@@ -1,2 +1,7 @@
 # AZEX
-Independent Azur Lane Lua extraction and scheduled GitHub Actions updates
+
+独立实现的碧蓝航线 Lua 资源提取工具。当前正在验证真实 CDN 资源、解码器与 GitHub Actions 流程。
+
+本项目由公开组件重建，不使用原作者未公开的 AZEX 镜像。
+
+先完成 CN 验证，再开放其他区服的定时更新。运行记录见 Actions。

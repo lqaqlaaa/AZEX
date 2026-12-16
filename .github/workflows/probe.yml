@@ -1,0 +1,33 @@
+name: Probe live game resources
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: Game region
+        type: choice
+        default: CN
+        options: [CN, EN, JP, KR, TW]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Inspect manifest and download script samples
+        env:
+          SERVER: ${{ inputs.server }}
+        run: PYTHONPATH=. python scripts/probe.py "$SERVER"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resource-probe-${{ inputs.server }}
+          path: .work/probe
+          include-hidden-files: true
+          retention-days: 3
