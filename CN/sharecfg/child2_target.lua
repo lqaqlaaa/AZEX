@@ -1,0 +1,811 @@
+pg = pg or {};
+pg.child2_target = rawget(pg, "child2_target") or setmetatable({
+	__name = "child2_target"
+}, confNEO);
+pg.child2_target.all = {
+	1,
+	2,
+	3,
+	4,
+	101,
+	102,
+	103,
+	104,
+	111,
+	112,
+	113,
+	114,
+	115,
+	116,
+	117,
+	118,
+	119,
+	120,
+	201,
+	202,
+	203,
+	204,
+	211,
+	212,
+	213,
+	214,
+	215,
+	216,
+	217,
+	218,
+	219,
+	220
+};
+pg.base = pg.base or {};
+pg.base.child2_target = {};
+
+(function ()
+	pg.base.child2_target[1] = {
+		attr_sum = 200,
+		id = 1,
+		character = 1,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			75,
+			150,
+			200
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			31001,
+			31003,
+			31005,
+			31007
+		}
+	};
+	pg.base.child2_target[2] = {
+		attr_sum = 1000,
+		id = 2,
+		character = 1,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			375,
+			750,
+			1000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			31011,
+			31013,
+			31015,
+			31017
+		}
+	};
+	pg.base.child2_target[3] = {
+		attr_sum = 2000,
+		id = 3,
+		character = 1,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			750,
+			1500,
+			2000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			31021,
+			31023,
+			31025,
+			31027
+		}
+	};
+	pg.base.child2_target[4] = {
+		attr_sum = 4000,
+		id = 4,
+		character = 1,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			4000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			31031,
+			31033,
+			31035,
+			31037
+		}
+	};
+	pg.base.child2_target[101] = {
+		attr_sum = 200,
+		id = 101,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			75,
+			150,
+			200
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3500001,
+			3500003,
+			3500005,
+			3500007
+		}
+	};
+	pg.base.child2_target[102] = {
+		attr_sum = 1000,
+		id = 102,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			375,
+			750,
+			1000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3500101,
+			3500103,
+			3500105,
+			3500107
+		}
+	};
+	pg.base.child2_target[103] = {
+		attr_sum = 2000,
+		id = 103,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			750,
+			1500,
+			2000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3500201,
+			3500203,
+			3500205,
+			3500207
+		}
+	};
+	pg.base.child2_target[104] = {
+		attr_sum = 4000,
+		id = 104,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			4000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3500301,
+			3500303,
+			3500305,
+			3500307
+		}
+	};
+	pg.base.child2_target[111] = {
+		attr_sum = 6000,
+		id = 111,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			6000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[112] = {
+		attr_sum = 8000,
+		id = 112,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			8000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[113] = {
+		attr_sum = 10000,
+		id = 113,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			10000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[114] = {
+		attr_sum = 15000,
+		id = 114,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			15000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[115] = {
+		attr_sum = 20000,
+		id = 115,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			20000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[116] = {
+		attr_sum = 25000,
+		id = 116,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			25000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[117] = {
+		attr_sum = 30000,
+		id = 117,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			30000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[118] = {
+		attr_sum = 40000,
+		id = 118,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			40000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[119] = {
+		attr_sum = 50000,
+		id = 119,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			50000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[120] = {
+		attr_sum = 70000,
+		id = 120,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			70000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3500401,
+			3500401,
+			3500401,
+			3500407
+		}
+	};
+	pg.base.child2_target[201] = {
+		attr_sum = 200,
+		id = 201,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			75,
+			150,
+			200
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3501001,
+			3501003,
+			3501005,
+			3501007
+		}
+	};
+	pg.base.child2_target[202] = {
+		attr_sum = 1000,
+		id = 202,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			375,
+			750,
+			1000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3501101,
+			3501103,
+			3501105,
+			3501107
+		}
+	};
+	pg.base.child2_target[203] = {
+		attr_sum = 2000,
+		id = 203,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			750,
+			1500,
+			2000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3501201,
+			3501203,
+			3501205,
+			3501207
+		}
+	};
+	pg.base.child2_target[204] = {
+		attr_sum = 4000,
+		id = 204,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			4000
+		},
+		display = {
+			"C",
+			"B",
+			"A",
+			"S"
+		},
+		result_node = {
+			3501301,
+			3501303,
+			3501305,
+			3501307
+		}
+	};
+	pg.base.child2_target[211] = {
+		attr_sum = 6000,
+		id = 211,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			6000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[212] = {
+		attr_sum = 8000,
+		id = 212,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			8000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[213] = {
+		attr_sum = 10000,
+		id = 213,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			10000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[214] = {
+		attr_sum = 15000,
+		id = 214,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			15000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[215] = {
+		attr_sum = 20000,
+		id = 215,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			20000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[216] = {
+		attr_sum = 25000,
+		id = 216,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			25000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[217] = {
+		attr_sum = 30000,
+		id = 217,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			30000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[218] = {
+		attr_sum = 40000,
+		id = 218,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			40000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[219] = {
+		attr_sum = 50000,
+		id = 219,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			50000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+	pg.base.child2_target[220] = {
+		attr_sum = 70000,
+		id = 220,
+		character = 2,
+		pre_perform = "",
+		attr_sum_level = {
+			0,
+			1500,
+			3000,
+			70000
+		},
+		display = {
+			"C",
+			"C",
+			"C",
+			"S"
+		},
+		result_node = {
+			3501401,
+			3501401,
+			3501401,
+			3501407
+		}
+	};
+end)();

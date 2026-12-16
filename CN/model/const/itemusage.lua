@@ -1,0 +1,27 @@
+slot0 = class("ItemUsage");
+slot0.UNDEFINED = "usage_undefined";
+slot0.BOOK = "usage_book";
+slot0.DROP = "usage_drop";
+slot0.DROP_TEMPLATE = "usgae_drop_template";
+slot0.FOOD = "usage_food";
+slot0.ADD_EXP = "usage_add_exp";
+slot0.ADD_RESOURCE = "usage_add_resource";
+slot0.ADD_SHIP = "usage_add_ship";
+slot0.DORM_LV_UP = "usage_dorm_lv_up";
+slot0.DROP_APPOINTED = "usage_drop_appointed";
+slot0.SOS = "usage_sos";
+slot0.GUILD_DONATE = "usage_guild_donate";
+slot0.GUILD_OPERATION = "usage_guild_operation";
+slot0.REDUCE_COMMANDER_TIME = "usage_reduce_commander_time";
+slot0.INVITATION = "usage_invitation";
+slot0.SKIN_SELECT = "usage_drop_appointed_skinexchange";
+slot0.SKIN_SHOP_DISCOUNT = "usage_skin_discount";
+slot0.USAGE_SHOP_DISCOUNT = "usage_shop_discount";
+slot0.RANDOM_SKIN = "usage_drop_random_skin";
+slot0.USAGE_SKIN_EXP = "usage_skin_exp";
+slot0.SHIP_GIFT = "usage_favorability";
+slot0.REPAIR_LOVE_LETTER = "usage_loveitem_change_2018";
+slot0.EX_RE_MAP = "usage_drop_re_map";
+slot0.MESH_IMAGE_SKIN_EXCHANGE = "usage_skin_exchange";
+
+return slot0
