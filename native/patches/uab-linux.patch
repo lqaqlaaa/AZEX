@@ -1,0 +1,61 @@
+--- a/AssetDecoder.h
++++ b/AssetDecoder.h
+@@ -1,5 +1,6 @@
+ 
+ #include <stdint.h>
++#include <stddef.h>
+ 
+ struct Il2CppObject
+ {
+@@ -18,7 +19,7 @@
+ 	Il2CppObject obj = { 0 };
+ 	void *bounds = nullptr;
+ 	int32_t max_length = 0;
+-	char m_Items[65535];
++	char m_Items[]; // Storage is allocated by NewSpecific.
+ };
+ 
+ Il2CppArray* NewSpecific(size_t element_size, size_t n);
+--- a/AssetDecoder.cpp
++++ b/AssetDecoder.cpp
+@@ -5,6 +5,9 @@
+ #include <stdlib.h>
+ #include <memory.h>
+ #include <assert.h>
++#include <new>
++#include <stdexcept>
++#include <limits.h>
+ 
+ const unsigned char key_bytes[76] =
+ {
+@@ -17,14 +20,12 @@
+ 
+ Il2CppArray* NewSpecific(size_t element_size, size_t n)
+ {
+-	size_t ByteLen = n * element_size;
+-	size_t ByteLenAlloc = ByteLen + 16;
+-	Il2CppArray* arr = (Il2CppArray*)malloc(ByteLenAlloc);
+-	arr->klass = 0;
+-	arr->monitor = 0;
+-	arr->bounds = 0;
+-	memset((char*)arr + 8, 0, ByteLen + 8);
+-	arr->max_length = n;
++	if (element_size == 0 || n > INT32_MAX || n > (SIZE_MAX - 16) / element_size)
++		throw std::length_error("invalid IL2CPP array allocation");
++	size_t ByteLenAlloc = n * element_size + 16;
++	Il2CppArray* arr = (Il2CppArray*)calloc(1, ByteLenAlloc);
++	if (!arr) throw std::bad_alloc();
++	arr->max_length = (int32_t)n;
+ 	return arr;
+ }
+ 
+@@ -694,6 +695,9 @@
+ 			dec_buf_1->m_Items[v45++] = v164;
+ 		} while ((v45 < (uint32_t)dec_buf_1->max_length) + ((uint32_t)dec_buf_1->max_length >> 31) > 0);
+ 	}
++	free(pGcBuffer);
++	free(dec_key);
++	free(v184);
+ 	return dec_buf_1;
+ }
+ 

@@ -1,0 +1,23 @@
+{
+  "bc51": {
+    "repository": "jspzyhl/AzurLane5.1-bcDec",
+    "commit": "ffb4794a653ed6ff6ccb395a7e9d218c71667b3f",
+    "url": "https://github.com/jspzyhl/AzurLane5.1-bcDec/commit/ffb4794a653ed6ff6ccb395a7e9d218c71667b3f",
+    "archive_sha256": "5fa229c5a6eb61ef573db51c75ddf0d99aded27e614850b6228027e290fafdfd",
+    "archive_url": "https://codeload.github.com/jspzyhl/AzurLane5.1-bcDec/tar.gz/ffb4794a653ed6ff6ccb395a7e9d218c71667b3f"
+  },
+  "linux50": {
+    "repository": "Traneptora/AzurLaneDecTools",
+    "commit": "2aae34b1ef5fc7bbc62fd68c133f50f1c6ee1bce",
+    "url": "https://github.com/Traneptora/AzurLaneDecTools/commit/2aae34b1ef5fc7bbc62fd68c133f50f1c6ee1bce",
+    "archive_sha256": "cd8051f35bdb9522d7a8ca0fbd2d020c54332d4a8c8532d0cb49e723e23586a1",
+    "archive_url": "https://codeload.github.com/Traneptora/AzurLaneDecTools/tar.gz/2aae34b1ef5fc7bbc62fd68c133f50f1c6ee1bce"
+  },
+  "uab": {
+    "repository": "jspzyhl/AzurLane5.0-uabDec",
+    "commit": "ec4cb44bd0a5ed28f2b212406c207b396cc5bc92",
+    "url": "https://github.com/jspzyhl/AzurLane5.0-uabDec/commit/ec4cb44bd0a5ed28f2b212406c207b396cc5bc92",
+    "archive_sha256": "282883539e391fe14107badeecb8202dd8ff8d02911e70042ee3e4ead38bec56",
+    "archive_url": "https://codeload.github.com/jspzyhl/AzurLane5.0-uabDec/tar.gz/ec4cb44bd0a5ed28f2b212406c207b396cc5bc92"
+  }
+}
